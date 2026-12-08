@@ -22,6 +22,7 @@ import { geminiAdapter } from './gemini';
 import { openrouterAdapter } from './openrouter';
 import { groqAdapter } from './groq';
 import { ollamaAdapter } from './ollama';
+import { createOpenAiCompatibleAdapter } from './openaiCompatible';
 
 /** Outcome of {@link ProviderAdapter.testConnection}. */
 export interface ConnectionTestResult {
@@ -50,6 +51,20 @@ export interface ProviderAdapter {
   testConnection(config: ProviderConfig): Promise<ConnectionTestResult>;
 }
 
+/** Exp Labs — OpenAI-compatible, own catalogue (DeepSeek/Qwen/GLM/Gemini tiers). */
+export const explabsAdapter = createOpenAiCompatibleAdapter({
+  id: 'explabs',
+  label: 'Exp Labs',
+  defaultBaseUrl: 'https://api.experientiallabs.ai/v1',
+});
+
+/** Nano-GPT — OpenAI-compatible marketplace, own catalogue. */
+export const nanogptAdapter = createOpenAiCompatibleAdapter({
+  id: 'nanogpt',
+  label: 'Nano-GPT',
+  defaultBaseUrl: 'https://api.nano-gpt.com/v1',
+});
+
 /** Registry of every supported provider, keyed by {@link ProviderId}. */
 export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
   openai: openaiAdapter,
@@ -58,6 +73,8 @@ export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
   openrouter: openrouterAdapter,
   groq: groqAdapter,
   ollama: ollamaAdapter,
+  explabs: explabsAdapter,
+  nanogpt: nanogptAdapter,
 };
 
 /**

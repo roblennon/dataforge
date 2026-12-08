@@ -371,7 +371,9 @@ export type ProviderId =
   | 'gemini'
   | 'openrouter'
   | 'groq'
-  | 'ollama';
+  | 'ollama'
+  | 'explabs'
+  | 'nanogpt';
 
 export interface ProviderConfig {
   id: ProviderId;

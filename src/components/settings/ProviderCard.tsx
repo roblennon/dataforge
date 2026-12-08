@@ -42,6 +42,8 @@ const MODEL_PLACEHOLDERS: Record<ProviderId, string> = {
   openrouter: 'e.g. meta-llama/llama-3.3-70b-instruct',
   groq: 'e.g. llama-3.3-70b-versatile',
   ollama: 'e.g. qwen3:8b',
+  explabs: 'e.g. deepseek-v4.1-flash',
+  nanogpt: 'e.g. moonshotai/kimi-k3',
 };
 
 const OLLAMA_COMMANDS = [
