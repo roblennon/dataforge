@@ -45,7 +45,8 @@ import {
 } from '@/components/ui/Select';
 import { Tip } from '@/components/ui/Tooltip';
 import { ConversationEditor } from './ConversationEditor';
-import { GenerateReply } from './GenerateReply';
+import { GenerateCandidates } from './GenerateCandidates';
+import { readCandidates } from '@/lib/ai/candidates';
 import { KtoEditor } from './KtoEditor';
 import { PreferenceEditor } from './PreferenceEditor';
 import { RlEditor } from './RlEditor';
@@ -488,8 +489,10 @@ export function InspectorPanel({
                 messages={draft.messages}
                 onChange={(messages) => patchDraft({ messages })}
               />
-              <GenerateReply
+              <GenerateCandidates
+                exampleId={example.id}
                 messages={draft.messages}
+                candidates={readCandidates(example)}
                 onChange={(messages) => patchDraft({ messages })}
               />
             </>

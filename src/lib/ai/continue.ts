@@ -11,6 +11,8 @@ export interface ContinueOptions {
   config: ProviderConfig;
   model: string;
   messages: Message[];
+  /** Prepended as a system turn; used to steer tone (e.g. drop caveats). */
+  systemInstruction?: string;
   maxTokens?: number;
   temperature?: number;
 }
@@ -39,9 +41,16 @@ export function toChatMessages(messages: Message[]): ChatMessage[] {
 }
 
 export async function generateAssistantTurn(opts: ContinueOptions): Promise<ContinuedTurn> {
+  const instruction = opts.systemInstruction?.trim();
+  const messages: ChatMessage[] = [
+    ...(instruction !== undefined && instruction.length > 0
+      ? [{ role: 'system' as const, content: instruction }]
+      : []),
+    ...toChatMessages(opts.messages),
+  ];
   const result: ChatResult = await adapterChatFn(opts.config, {
     model: opts.model,
-    messages: toChatMessages(opts.messages),
+    messages,
     ...(opts.temperature !== undefined && { temperature: opts.temperature }),
     maxTokens: opts.maxTokens ?? 3072,
   });
