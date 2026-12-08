@@ -14,8 +14,9 @@ import { FileDrop } from '@/components/import/FileDrop';
 import { PasteImport } from '@/components/import/PasteImport';
 import { HfImport } from '@/components/import/HfImport';
 import { DocumentImport } from '@/components/import/DocumentImport';
+import { AbliterationImport } from '@/components/import/AbliterationImport';
 
-type ImportTab = 'file' | 'paste' | 'hf' | 'document';
+type ImportTab = 'file' | 'paste' | 'hf' | 'document' | 'abliteration';
 
 export function ImportPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -81,6 +82,7 @@ export function ImportPage() {
             <TabsTrigger value="paste">Paste</TabsTrigger>
             <TabsTrigger value="hf">Hugging Face</TabsTrigger>
             <TabsTrigger value="document">Document</TabsTrigger>
+            <TabsTrigger value="abliteration">Abliteration run</TabsTrigger>
           </TabsList>
 
           <TabsContent value="file" forceMount className="mt-4 data-[state=inactive]:hidden">
@@ -94,6 +96,13 @@ export function ImportPage() {
           </TabsContent>
           <TabsContent value="document" forceMount className="mt-4 data-[state=inactive]:hidden">
             <DocumentImport projectId={projectId} doc={doc} />
+          </TabsContent>
+          <TabsContent
+            value="abliteration"
+            forceMount
+            className="mt-4 data-[state=inactive]:hidden"
+          >
+            <AbliterationImport projectId={projectId} />
           </TabsContent>
         </Tabs>
       </div>

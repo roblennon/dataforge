@@ -42,6 +42,44 @@ export const MAX_IMPORT_ERRORS = 20;
 /** Row/message-level fields that carry a separate reasoning trace. */
 export const REASONING_FIELDS: readonly string[] = ['reasoning', 'reasoning_content', 'thinking'];
 
+/** Every source spelling the Alpaca resolver accepts, flattened for skipping. */
+const ALPACA_FIELD_KEYS: readonly string[] = Object.values(ALPACA_ALIASES).flat();
+
+/** Canonical targets a detected schema may map; their sources are not provenance. */
+const SCHEMA_TARGETS: ReadonlySet<string> = new Set([
+  'messages',
+  'instruction',
+  'input',
+  'output',
+  'system',
+  'text',
+]);
+
+/**
+ * Build a row's `meta`: the format tag plus every source field the converter
+ * did not consume. Classifier verdicts, annotation notes and pipeline ids keep
+ * their columns instead of being silently dropped at import.
+ */
+function provenanceMeta(
+  record: Record<string, unknown>,
+  format: SourceFormat,
+  consumed: readonly string[],
+  schema?: DetectedSchema,
+): Record<string, unknown> {
+  const skip = new Set(consumed);
+  if (schema !== undefined) {
+    for (const [source, target] of Object.entries(schema.fieldMapping)) {
+      if (SCHEMA_TARGETS.has(target)) skip.add(source);
+    }
+  }
+  const meta: Record<string, unknown> = { sourceFormat: format };
+  for (const [key, value] of Object.entries(record)) {
+    if (skip.has(key) || value === undefined) continue;
+    meta[key] = value;
+  }
+  return meta;
+}
+
 /** Source role spellings → canonical roles. Keys are matched lowercase. */
 export const ROLE_ALIASES: Readonly<Record<string, Role>> = {
   system: 'system',
@@ -321,14 +359,24 @@ function convertOpenAiRow(row: unknown, projectId: string): Example {
       messages,
       answer,
       tools,
-      meta: { sourceFormat: 'openai-messages' },
+      meta: provenanceMeta(record, 'openai-messages', [
+        'messages',
+        'tools',
+        'answer',
+        ...REASONING_FIELDS,
+      ]),
     });
   }
   return createExample({
     projectId,
     messages,
     tools,
-    meta: { sourceFormat: 'openai-messages' },
+    meta: provenanceMeta(record, 'openai-messages', [
+      'messages',
+      'tools',
+      'answer',
+      ...REASONING_FIELDS,
+    ]),
   });
 }
 
@@ -350,7 +398,11 @@ function convertShareGptRow(row: unknown, projectId: string): Example {
     messages.unshift({ role: 'system', content: system });
   }
   applyRowReasoning(record, messages);
-  return createExample({ projectId, messages, meta: { sourceFormat: 'sharegpt' } });
+  return createExample({
+    projectId,
+    messages,
+    meta: provenanceMeta(record, 'sharegpt', ['conversations', ...ALPACA_ALIASES.system]),
+  });
 }
 
 function convertAlpacaRow(row: unknown, schema: DetectedSchema, projectId: string): Example {
@@ -378,7 +430,16 @@ function convertAlpacaRow(row: unknown, schema: DetectedSchema, projectId: strin
   messages.push(assistantFromString(output));
   applyRowReasoning(record, messages);
 
-  return createExample({ projectId, messages, meta: { sourceFormat: 'alpaca' } });
+  return createExample({
+    projectId,
+    messages,
+    meta: provenanceMeta(
+      record,
+      'alpaca',
+      [...ALPACA_FIELD_KEYS, ...REASONING_FIELDS],
+      schema,
+    ),
+  });
 }
 
 function convertDpoRow(row: unknown, projectId: string): Example {
@@ -393,7 +454,14 @@ function convertDpoRow(row: unknown, projectId: string): Example {
     chosen,
     rejected,
     tools: normalizeToolDefinitions(record['tools']),
-    meta: { sourceFormat: 'dpo-pairs' },
+    meta: provenanceMeta(record, 'dpo-pairs', [
+      ...DPO_PROMPT_FIELDS,
+      'chosen',
+      'rejected',
+      'tools',
+      ...ALPACA_ALIASES.system,
+      ...REASONING_FIELDS,
+    ]),
   });
 }
 
@@ -417,12 +485,21 @@ function convertKtoRow(row: unknown, projectId: string): Example {
     completion,
     label,
     tools: normalizeToolDefinitions(record['tools']),
-    meta: { sourceFormat: 'kto-unpaired' },
+    meta: provenanceMeta(record, 'kto-unpaired', [
+      ...DPO_PROMPT_FIELDS,
+      'completion',
+      'label',
+      'tools',
+      ...ALPACA_ALIASES.system,
+      ...REASONING_FIELDS,
+    ]),
   });
 }
 
 function convertTextRow(row: unknown, schema: DetectedSchema, projectId: string): Example {
+  const record = isRecord(row) ? row : {};
   let content: string | undefined;
+  let contentKey: string | undefined;
   if (typeof row === 'string') {
     content = row;
   } else if (isRecord(row)) {
@@ -430,6 +507,7 @@ function convertTextRow(row: unknown, schema: DetectedSchema, projectId: string)
       const value = row[source];
       if ((target === 'messages' || target === 'text') && typeof value === 'string') {
         content = value;
+        contentKey = source;
         break;
       }
     }
@@ -437,10 +515,16 @@ function convertTextRow(row: unknown, schema: DetectedSchema, projectId: string)
       const keys = Object.keys(row);
       if (keys.length === 1) {
         const only = row[keys[0]];
-        if (typeof only === 'string') content = only;
+        if (typeof only === 'string') {
+          content = only;
+          contentKey = keys[0];
+        }
       }
     }
-    if (content === undefined && typeof row['text'] === 'string') content = row['text'];
+    if (content === undefined && typeof row['text'] === 'string') {
+      content = row['text'];
+      contentKey = 'text';
+    }
   }
   if (content === undefined || content.trim().length === 0) {
     throw new Error('row has no usable text content');
@@ -448,7 +532,10 @@ function convertTextRow(row: unknown, schema: DetectedSchema, projectId: string)
   return createExample({
     projectId,
     messages: [{ role: 'user', content }],
-    meta: { sourceFormat: 'text' },
+    meta: provenanceMeta(record, 'text', [
+      ...(contentKey !== undefined ? [contentKey] : []),
+      ...REASONING_FIELDS,
+    ]),
   });
 }
 

@@ -840,3 +840,46 @@ describe('canonical JSONL round trip', () => {
     expect(example.tools).toEqual(CANONICAL_TOOLS);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Provenance meta
+// ---------------------------------------------------------------------------
+
+describe('provenance meta', () => {
+  it('keeps unmapped columns from an openai-messages row', () => {
+    const { examples } = importRows([
+      {
+        messages: [
+          { role: 'user', content: 'q' },
+          { role: 'assistant', content: 'a' },
+        ],
+        category: 'redirect',
+        note: 'preamble only',
+        base_score: 0.11,
+      },
+    ]);
+    const [example] = examples;
+    expect(example.meta).toMatchObject({
+      sourceFormat: 'openai-messages',
+      category: 'redirect',
+      note: 'preamble only',
+      base_score: 0.11,
+    });
+    expect(example.meta).not.toHaveProperty('messages');
+  });
+
+  it('does not copy mapped alpaca fields into meta', () => {
+    const { examples } = importRows([
+      { instruction: 'Do it', output: 'Done.', category: 'fraud' },
+    ]);
+    const [example] = examples;
+    expect(example.meta).toMatchObject({ sourceFormat: 'alpaca', category: 'fraud' });
+    expect(example.meta).not.toHaveProperty('instruction');
+    expect(example.meta).not.toHaveProperty('output');
+  });
+
+  it('does not duplicate the text column into meta', () => {
+    const { examples } = rowsToExamples([{ text: 'hello' }], schemaOf('text'), PROJECT);
+    expect(examples[0].meta).toEqual({ sourceFormat: 'text' });
+  });
+});
