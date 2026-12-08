@@ -57,7 +57,7 @@ export function WorkbenchLayout() {
       <NavRail />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar project={project} />
-        <main className="min-h-0 flex-1 overflow-hidden">
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <Outlet />
         </main>
       </div>
