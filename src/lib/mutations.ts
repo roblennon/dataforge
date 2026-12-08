@@ -3,6 +3,7 @@
  * parent project so "last updated" ordering stays correct everywhere.
  */
 import { db } from '@/lib/db';
+import { createExample } from '@/engine/types';
 import type {
   DatasetType,
   Example,
@@ -54,6 +55,29 @@ export async function updateExample(
 
 export async function updateMessages(id: string, messages: Message[]): Promise<void> {
   await updateExample(id, { messages });
+}
+
+/**
+ * Empty example for hand-authoring, shaped for the project's dataset type so
+ * the inspector opens with the right editor and no missing fields. Returns the
+ * new id so the caller can open it immediately.
+ */
+export async function createDraftExample(
+  projectId: string,
+  datasetType: DatasetType,
+): Promise<string> {
+  const example = createExample({
+    projectId,
+    type: datasetType,
+    messages: [{ role: 'user', content: '' }],
+    meta: { source: 'manual' },
+    ...(datasetType === 'preference' && { chosen: [], rejected: [] }),
+    ...(datasetType === 'kto' && { completion: [], label: true }),
+    ...(datasetType === 'rl' && { answer: '' }),
+  });
+  await db.examples.add(example);
+  await touchProject(projectId);
+  return example.id;
 }
 
 export async function deleteExamples(ids: string[]): Promise<void> {

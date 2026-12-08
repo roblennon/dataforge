@@ -9,7 +9,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useFilteredDataset, type ExampleFilters } from '@/lib/hooks';
+import { useFilteredDataset, useProject, type ExampleFilters } from '@/lib/hooks';
+import { createDraftExample } from '@/lib/mutations';
 import { useUiStore } from '@/lib/store';
 import { fmtNum } from '@/lib/utils';
 import { BulkActionBar } from '@/components/dataset/BulkActionBar';
@@ -72,6 +73,7 @@ export function DatasetPage() {
   // One scan serves the whole page: rows feed totals, ids feed the inspector.
   const data = useFilteredDataset(projectId, filters, PAGE);
   const filteredIds = data?.ids;
+  const project = useProject(projectId);
 
   // A selection from another project must never feed bulk actions here.
   useEffect(() => {
@@ -142,6 +144,12 @@ export function DatasetPage() {
     );
   }, [setSearchParams]);
 
+  // Hand-authored rows start empty and open straight in the inspector.
+  const createDraft = useCallback(() => {
+    if (!projectId) return;
+    void createDraftExample(projectId, project?.datasetType ?? 'sft').then(openExample);
+  }, [projectId, project?.datasetType, openExample]);
+
   if (!projectId) return null;
 
   return (
@@ -153,6 +161,7 @@ export function DatasetPage() {
         filters={filters}
         onPatch={patchFilters}
         onClear={clearFilters}
+        onCreate={createDraft}
         filteredCount={data?.total}
         totalCount={data?.projectTotal}
       />
