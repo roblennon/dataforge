@@ -32,7 +32,9 @@ export function ProviderModelPicker({
   onChange: (v: ProviderSelection | null) => void;
 }) {
   const configs = useProviderConfigs();
-  const enabled = (configs ?? []).filter((c) => c.enabled && (c.apiKey || c.id === 'ollama'));
+  const enabled = (configs ?? []).filter(
+  (c) => c.enabled && (!getAdapter(c.id).needsKey || c.apiKey),
+);
 
   const activeConfig = value?.config ?? null;
 

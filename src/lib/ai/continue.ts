@@ -43,7 +43,7 @@ export async function generateAssistantTurn(opts: ContinueOptions): Promise<Cont
     model: opts.model,
     messages: toChatMessages(opts.messages),
     ...(opts.temperature !== undefined && { temperature: opts.temperature }),
-    maxTokens: opts.maxTokens ?? 2048,
+    maxTokens: opts.maxTokens ?? 3072,
   });
   return {
     content: result.content ?? '',

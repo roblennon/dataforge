@@ -373,7 +373,8 @@ export type ProviderId =
   | 'groq'
   | 'ollama'
   | 'explabs'
-  | 'nanogpt';
+  | 'nanogpt'
+  | 'local';
 
 export interface ProviderConfig {
   id: ProviderId;

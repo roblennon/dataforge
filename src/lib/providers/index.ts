@@ -65,6 +65,14 @@ export const nanogptAdapter = createOpenAiCompatibleAdapter({
   defaultBaseUrl: 'https://api.nano-gpt.com/v1',
 });
 
+/** Local MLX worker (mlx_vlm.server) — OpenAI-compatible, key ignored. */
+export const localAdapter = createOpenAiCompatibleAdapter({
+  id: 'local',
+  label: 'Local MLX',
+  defaultBaseUrl: 'http://127.0.0.1:18324/v1',
+  needsKey: false,
+});
+
 /** Registry of every supported provider, keyed by {@link ProviderId}. */
 export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
   openai: openaiAdapter,
@@ -75,6 +83,7 @@ export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
   ollama: ollamaAdapter,
   explabs: explabsAdapter,
   nanogpt: nanogptAdapter,
+  local: localAdapter,
 };
 
 /**

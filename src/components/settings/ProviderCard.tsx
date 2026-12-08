@@ -44,6 +44,7 @@ const MODEL_PLACEHOLDERS: Record<ProviderId, string> = {
   ollama: 'e.g. qwen3:8b',
   explabs: 'e.g. deepseek-v4.1-flash',
   nanogpt: 'e.g. moonshotai/kimi-k3',
+  local: 'e.g. /Volumes/RTL-Data/AI-Models/huggingface/inkling-2-mini-ablated-v3',
 };
 
 const OLLAMA_COMMANDS = [
@@ -167,6 +168,7 @@ export function ProviderCard({
   }
 
   const isOllama = adapter.id === 'ollama';
+  const keyless = !adapter.needsKey;
   const testDisabled = testing || (adapter.needsKey && cfg.apiKey.trim() === '');
 
   return (
@@ -182,7 +184,7 @@ export function ProviderCard({
 
       {cfg.enabled && (
         <div className="space-y-3 p-3">
-          {!isOllama && (
+          {!keyless && (
             <div>
               <Label htmlFor={`${adapter.id}-api-key`}>API key</Label>
               <div className="relative">

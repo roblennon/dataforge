@@ -37,6 +37,8 @@ export interface OpenAiCompatibleOptions {
   defaultBaseUrl: string;
   /** Overrides the default non-chat filter. */
   nonChat?: RegExp;
+  /** False for local endpoints that ignore the Authorization header. */
+  needsKey?: boolean;
 }
 
 export function createOpenAiCompatibleAdapter({
@@ -44,6 +46,7 @@ export function createOpenAiCompatibleAdapter({
   label,
   defaultBaseUrl,
   nonChat = DEFAULT_NON_CHAT,
+  needsKey = true,
 }: OpenAiCompatibleOptions): ProviderAdapter {
   const authHeaders = (config: ProviderConfig) => ({
     Authorization: `Bearer ${config.apiKey}`,
@@ -83,5 +86,5 @@ export function createOpenAiCompatibleAdapter({
     });
   }
 
-  return { id, label, needsKey: true, defaultBaseUrl, chat, listModels, testConnection };
+  return { id, label, needsKey, defaultBaseUrl, chat, listModels, testConnection };
 }
