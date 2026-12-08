@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/Select';
 import { Tip } from '@/components/ui/Tooltip';
 import { ConversationEditor } from './ConversationEditor';
+import { GenerateReply } from './GenerateReply';
 import { KtoEditor } from './KtoEditor';
 import { PreferenceEditor } from './PreferenceEditor';
 import { RlEditor } from './RlEditor';
@@ -482,10 +483,16 @@ export function InspectorPanel({
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {draft ? (
           example.type === 'sft' ? (
-            <ConversationEditor
-              messages={draft.messages}
-              onChange={(messages) => patchDraft({ messages })}
-            />
+            <>
+              <ConversationEditor
+                messages={draft.messages}
+                onChange={(messages) => patchDraft({ messages })}
+              />
+              <GenerateReply
+                messages={draft.messages}
+                onChange={(messages) => patchDraft({ messages })}
+              />
+            </>
           ) : example.type === 'preference' ? (
             <PreferenceEditor
               messages={draft.messages}
